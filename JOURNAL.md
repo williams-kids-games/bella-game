@@ -115,3 +115,16 @@
 - You can roll anywhere, slow and easy, to practice tilting.
 - Stars pop up around the room. When you get one, a new one shows up somewhere else.
 - Free Play skips the "How hard?" screen.
+
+## December 21, 2026: A big grassy field
+
+**What Bella asked for, in her words:**
+
+> "Well, also, I want there to be no stars, just a big field, basically, even bigger than they're playing for the marbles. I just want it to be whatever you think. That's how I want it to be."
+
+**What got built:**
+
+- Free Play has no stars now.
+- It's a big green grassy field with little flowers.
+- The field is bigger than the screen. The screen moves with your marble so you can roll far away.
+- No points and no clock. Just roll and practice.

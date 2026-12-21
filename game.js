@@ -284,10 +284,10 @@
   // Free Play: one big open room. No walls inside, no holes, no flag.
   // Bella: "I just want to get the hang of going side to side."
   var FREE_ROWS = (function () {
-    var rows = [], w = 21, h = 13;
+    var rows = [], w = 45, h = 29;  // bigger than the screen
     for (var y = 0; y < h; y++) {
       var r = '';
-      for (var x = 0; x < w; x++) r += (x === 0 || y === 0 || x === w - 1 || y === h - 1) ? '#' : (x === 10 && y === 6 ? 'S' : '.');
+      for (var x = 0; x < w; x++) r += (x === 0 || y === 0 || x === w - 1 || y === h - 1) ? '#' : (x === 22 && y === 14 ? 'S' : '.');
       rows.push(r);
     }
     return rows;
@@ -322,7 +322,7 @@
     game.confetti = [];
     game.newBest = false;
     game.stars = game.map.stars.map(function (s) { return { x: s.x, y: s.y, hit: false, pop: 0 }; });
-    if (game.mode === 'free') { game.stars = []; for (var f = 0; f < 3; f++) game.stars.push(freeStar()); }
+    if (game.mode === 'free') game.stars = [];  // Bella: no stars, just a big field
     game.holes = holesFor(game.level, game.diff);
     resetMarble();
     Sound.choose();
@@ -973,6 +973,15 @@
     var m = game.map;
     var top = U * 11;
     var availW = W * 0.96, availH = H - top - U * 3;
+    if (game.mode === 'free') {
+      // The field is bigger than the screen. The camera follows the marble.
+      var ft = Math.min(availW / 21, availH / 13);
+      var fw = ft * m.w, fh = ft * m.h;
+      var cx = W / 2 - marble.x * ft, cy = top + availH / 2 - marble.y * ft;
+      cx = clamp(cx, W - fw - W * 0.02, W * 0.02);
+      cy = clamp(cy, top + availH - fh, top);
+      return { tile: ft, x: cx, y: cy, w: fw, h: fh, free: true, view: [W * 0.02, top, W * 0.96, availH] };
+    }
     var tile = Math.min(availW / m.w, availH / m.h);
     var bw = tile * m.w, bh = tile * m.h;
     return { tile: tile, x: (W - bw) / 2, y: top + (availH - bh) / 2, w: bw, h: bh };
@@ -986,6 +995,10 @@
     // The maze leans the way you tilt it.
     var ox = game.tilt.x * U * 0.8, oy = game.tilt.y * U * 0.8;
     ctx.save();
+    if (L.view) {
+      rrect(L.view[0], L.view[1], L.view[2], L.view[3], U * 3);
+      ctx.clip();
+    }
     // board shadow
     ctx.fillStyle = 'rgba(0,0,0,0.35)';
     rrect(L.x - ox * 2 + U, L.y - oy * 2 + U * 1.5, L.w, L.h, T * 0.4);
@@ -993,15 +1006,36 @@
     ctx.translate(ox, oy);
     // floor
     var fg = ctx.createLinearGradient(L.x, L.y, L.x + L.w, L.y + L.h);
-    fg.addColorStop(0, '#f6e3b4');
-    fg.addColorStop(1, '#e8c98a');
+    fg.addColorStop(0, L.free ? '#8fd96b' : '#f6e3b4');
+    fg.addColorStop(1, L.free ? '#5fbf4f' : '#e8c98a');
     ctx.fillStyle = fg;
     rrect(L.x, L.y, L.w, L.h, T * 0.4);
     ctx.fill();
-    // faint floor dots
-    ctx.fillStyle = 'rgba(160,110,50,0.15)';
-    for (var yy = 0; yy < m.h; yy++) for (var xx = 0; xx < m.w; xx++) {
-      if (m.rows[yy][xx] !== '#') { ctx.beginPath(); ctx.arc(L.x + (xx + 0.5) * T, L.y + (yy + 0.5) * T, T * 0.05, 0, Math.PI * 2); ctx.fill(); }
+    if (L.free) {
+      // a big grassy field with little flowers
+      var flowers = ['#fff', '#ffe14d', '#ff8cc6', '#b98bff'];
+      for (var fy = 1; fy < m.h - 1; fy++) for (var fx = 1; fx < m.w - 1; fx++) {
+        var hv = (fx * 374761393 + fy * 668265263) | 0;
+        hv = Math.imul(hv ^ (hv >>> 13), 1274126177);
+        var hsh = ((hv ^ (hv >>> 16)) >>> 0) % 17;
+        var px0 = L.x + (fx + 0.5) * T, py0 = L.y + (fy + 0.5) * T;
+        if (px0 < -T || px0 > W + T || py0 < -T || py0 > H + T) continue;
+        if (hsh < 3) {
+          ctx.fillStyle = flowers[hsh];
+          ctx.beginPath(); ctx.arc(px0 + (hsh - 1) * T * 0.2, py0, T * 0.09, 0, Math.PI * 2); ctx.fill();
+        } else if (hsh < 8) {
+          ctx.strokeStyle = 'rgba(40,120,40,0.35)';
+          ctx.lineWidth = T * 0.05;
+          ctx.beginPath(); ctx.moveTo(px0, py0 + T * 0.1); ctx.lineTo(px0 - T * 0.06, py0 - T * 0.1);
+          ctx.moveTo(px0, py0 + T * 0.1); ctx.lineTo(px0 + T * 0.06, py0 - T * 0.12); ctx.stroke();
+        }
+      }
+    } else {
+      // faint floor dots
+      ctx.fillStyle = 'rgba(160,110,50,0.15)';
+      for (var yy = 0; yy < m.h; yy++) for (var xx = 0; xx < m.w; xx++) {
+        if (m.rows[yy][xx] !== '#') { ctx.beginPath(); ctx.arc(L.x + (xx + 0.5) * T, L.y + (yy + 0.5) * T, T * 0.05, 0, Math.PI * 2); ctx.fill(); }
+      }
     }
     // walls
     for (var y = 0; y < m.h; y++) {
@@ -1089,7 +1123,7 @@
     text(mode.emoji + ' ' + (game.mode === 'free' ? 'Free Play' : LEVELS[game.level].name + '   \u26A1 Speed ' + speedNumber()), U * 4, y, U * 4.2, '#fff', 'left');
     if (game.pointPop > 0) game.pointPop -= 1 / 60;
     var pop = 1 + Math.max(0, game.pointPop || 0) * 0.6;
-    text('\u2B50 ' + game.points + ' points', W / 2, y, U * 4.8 * pop, '#ffe14d');
+    if (game.mode !== 'free') text('\u2B50 ' + game.points + ' points', W / 2, y, U * 4.8 * pop, '#ffe14d');
     if (game.mode === 'race') {
       var best = save.best['race-' + game.level + '-' + game.diff];
       text('Stars ' + (game.stars.length - starsLeft()) + '/' + game.stars.length + '   \u23F1 ' + fmtTime(game.time) + (best ? '  Best ' + fmtTime(best) : ''), W - U * 16, y, U * 3.8, '#fff', 'right');
@@ -1179,7 +1213,7 @@
     text('How to play', c.x + c.w / 2, c.y + c.h * 0.09, U * 7, '#3a1d6e');
     var goal = game.mode === 'race' ? 'Get every star. Then race to the flag!' :
       game.mode === 'hit' ? 'Hit all the stars. Then go to the flag!' : 'Get every star. Then go to the flag!';
-    if (game.mode === 'free') goal = 'Roll anywhere! Practice tilting!';
+    if (game.mode === 'free') goal = 'A big field! Roll anywhere and practice!';
     else goal += '  (' + DIFFS[game.diff].name + ')';
     text(mode.emoji + ' ' + goal, c.x + c.w / 2, c.y + c.h * 0.19, U * 4.4, '#e0457b');
     var rowH = c.h * 0.105;
