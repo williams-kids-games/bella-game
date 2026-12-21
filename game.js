@@ -42,6 +42,21 @@
   ];
   var MODE_COLORS = ['#ff7b54', '#ffcf3f', '#5be3a0', '#7fb2ff'];
 
+  // Bella: "Every time I finish that level, I want it to become a horse game.
+  // Then a dog game, and a dolphin game."
+  var THEMES = [
+    { name: 'Marble', hero: null, treat: null, one: 'star', many: 'stars',
+      floor: ['#f6e3b4', '#e8c98a'], wall: ['#8a4f2a', '#b06a3b'], dot: 'rgba(160,110,50,0.15)', hole: ['#000', '#1d1030'] },
+    { name: 'Horse', hero: '\uD83D\uDC0E', treat: '\uD83E\uDD55', one: 'carrot', many: 'carrots',
+      floor: ['#b9e88f', '#8fcf6a'], wall: ['#7a5230', '#f4efe4'], dot: 'rgba(40,120,40,0.25)', hole: ['#3b2412', '#5c3b1e'] },
+    { name: 'Dog', hero: '\uD83D\uDC15', treat: '\uD83E\uDDB4', one: 'bone', many: 'bones',
+      floor: ['#e3f5c9', '#c3e6a2'], wall: ['#1f6b2e', '#36a04a'], dot: 'rgba(60,120,40,0.2)', hole: ['#2a1a0c', '#4a3018'] },
+    { name: 'Dolphin', hero: '\uD83D\uDC2C', treat: '\uD83D\uDC1F', one: 'fish', many: 'fish',
+      floor: ['#8fdcff', '#3a9fe0'], wall: ['#e0625a', '#ff9a8a'], dot: 'rgba(255,255,255,0.35)', hole: ['#04163a', '#0b2d66'] }
+  ];
+  function theme() { return game.mode === 'free' ? THEMES[0] : THEMES[game.level % THEMES.length]; }
+  function themeOf(level) { return THEMES[level % THEMES.length]; }
+
   // Bella: "easy, medium, hard, extra hard"
   var DIFFS = [
     { name: 'Easy', emoji: '\uD83D\uDE42', words: 'No holes. Slow.', color: '#5be3a0', speed: 0, holes: -1 },
@@ -165,6 +180,26 @@
     ctx.beginPath();
     ctx.ellipse(x - r * 0.35, y - r * 0.42, r * 0.28, r * 0.18, -0.6, 0, Math.PI * 2);
     ctx.fill();
+  }
+
+  function cap(w) { return w.charAt(0).toUpperCase() + w.slice(1); }
+
+  // The player: the marble, or the horse, dog or dolphin riding on a glow of your color.
+  function drawHero(x, y, r, spin, face) {
+    var th = theme();
+    if (!th.hero) { drawMarble(x, y, r, marbleColor(), spin); return; }
+    ctx.save();
+    ctx.globalAlpha = 0.55;
+    ctx.fillStyle = marbleColor();
+    ctx.beginPath(); ctx.arc(x, y, r * 1.15, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.lineWidth = r * 0.18;
+    ctx.strokeStyle = marbleColor();
+    ctx.stroke();
+    ctx.translate(x, y);
+    ctx.scale(face > 0 ? -1 : 1, 1);  // the emoji faces left; flip it when going right
+    text(th.hero, 0, r * 0.05, r * 2.9);
+    ctx.restore();
   }
 
   function drawStar(x, y, r, color, rot) {
@@ -327,6 +362,8 @@
     resetMarble();
     Sound.choose();
     go('play');
+    var th = theme();
+    if (th.hero && game.mode !== 'free') toastMsg(th.hero + ' ' + th.name + ' game! Get the ' + th.many + '!');
   }
   // Holes depend on how hard you picked, and get more every maze.
   // They are never put where they would block the flag or a star.
@@ -459,6 +496,7 @@
       collide();
     }
     marble.spin += sp * dt * 2.2;
+    if (marble.vx > 0.3) marble.face = 1; else if (marble.vx < -0.3) marble.face = -1;
 
     // Stars
     for (var i = 0; i < game.stars.length; i++) {
@@ -480,7 +518,7 @@
           Sound.win();
         } else {
           var left = starsLeft();
-          toastMsg(left ? '+' + POINTS_PER_STAR + '!  ' + left + ' more!' : 'All stars! Go to the flag!');
+          toastMsg(left ? '+' + POINTS_PER_STAR + '!  ' + left + ' more!' : 'All ' + theme().many + '! Go to the flag!');
         }
       }
     }
@@ -504,7 +542,7 @@
       if (starsLeft() > 0) {
         if (game.lockCool <= 0) {
           Sound.locked();
-          toastMsg('Get every star first!');
+          toastMsg('Get every ' + theme().one + ' first!');
           game.lockCool = 1.5;
         }
       } else {
@@ -1006,8 +1044,9 @@
     ctx.translate(ox, oy);
     // floor
     var fg = ctx.createLinearGradient(L.x, L.y, L.x + L.w, L.y + L.h);
-    fg.addColorStop(0, L.free ? '#8fd96b' : '#f6e3b4');
-    fg.addColorStop(1, L.free ? '#5fbf4f' : '#e8c98a');
+    var TH = theme();
+    fg.addColorStop(0, L.free ? '#8fd96b' : TH.floor[0]);
+    fg.addColorStop(1, L.free ? '#5fbf4f' : TH.floor[1]);
     ctx.fillStyle = fg;
     rrect(L.x, L.y, L.w, L.h, T * 0.4);
     ctx.fill();
@@ -1032,7 +1071,7 @@
       }
     } else {
       // faint floor dots
-      ctx.fillStyle = 'rgba(160,110,50,0.15)';
+      ctx.fillStyle = TH.dot;
       for (var yy = 0; yy < m.h; yy++) for (var xx = 0; xx < m.w; xx++) {
         if (m.rows[yy][xx] !== '#') { ctx.beginPath(); ctx.arc(L.x + (xx + 0.5) * T, L.y + (yy + 0.5) * T, T * 0.05, 0, Math.PI * 2); ctx.fill(); }
       }
@@ -1042,10 +1081,22 @@
       for (var x = 0; x < m.w; x++) {
         if (m.rows[y][x] !== '#') continue;
         var px = L.x + x * T, py = L.y + y * T;
-        ctx.fillStyle = '#8a4f2a';
+        ctx.fillStyle = TH.wall[0];
         ctx.fillRect(px - 0.5, py - 0.5, T + 1, T + 1);
-        ctx.fillStyle = '#b06a3b';
-        ctx.fillRect(px + T * 0.08, py + T * 0.06, T * 0.84, T * 0.7);
+        ctx.fillStyle = TH.wall[1];
+        if (TH.name === 'Horse') {
+          // white fence rails on a wooden post
+          ctx.fillRect(px, py + T * 0.2, T, T * 0.16);
+          ctx.fillRect(px, py + T * 0.6, T, T * 0.16);
+        } else if (TH.name === 'Dog') {
+          // a bushy hedge
+          ctx.beginPath(); ctx.arc(px + T * 0.3, py + T * 0.35, T * 0.28, 0, Math.PI * 2); ctx.arc(px + T * 0.7, py + T * 0.6, T * 0.28, 0, Math.PI * 2); ctx.fill();
+        } else if (TH.name === 'Dolphin') {
+          // pink coral rocks
+          ctx.beginPath(); ctx.arc(px + T * 0.5, py + T * 0.5, T * 0.36, 0, Math.PI * 2); ctx.fill();
+        } else {
+          ctx.fillRect(px + T * 0.08, py + T * 0.06, T * 0.84, T * 0.7);
+        }
       }
     }
     // start pad
@@ -1056,8 +1107,8 @@
     for (var h = 0; h < game.holes.length; h++) {
       var ho = game.holes[h];
       var hg = ctx.createRadialGradient(L.x + ho.x * T, L.y + ho.y * T, T * 0.05, L.x + ho.x * T, L.y + ho.y * T, T * 0.4);
-      hg.addColorStop(0, '#000');
-      hg.addColorStop(0.75, '#1d1030');
+      hg.addColorStop(0, TH.hole[0]);
+      hg.addColorStop(0.75, TH.hole[1]);
       hg.addColorStop(1, 'rgba(60,30,20,0.6)');
       ctx.fillStyle = hg;
       ctx.beginPath(); ctx.arc(L.x + ho.x * T, L.y + ho.y * T, T * 0.4, 0, Math.PI * 2); ctx.fill();
@@ -1099,7 +1150,8 @@
         }
         continue;
       }
-      drawStar(L.x + st.x * T, L.y + st.y * T + Math.sin(t * 3 + i) * T * 0.04, T * 0.3, '#ffd21f', Math.sin(t * 2 + i) * 0.3);
+      if (TH.treat) text(TH.treat, L.x + st.x * T, L.y + st.y * T + Math.sin(t * 3 + i) * T * 0.05, T * 0.62);
+      else drawStar(L.x + st.x * T, L.y + st.y * T + Math.sin(t * 3 + i) * T * 0.04, T * 0.3, '#ffd21f', Math.sin(t * 2 + i) * 0.3);
     }
     // particles
     for (var p = 0; p < game.particles.length; p++) {
@@ -1111,7 +1163,7 @@
     ctx.globalAlpha = 1;
     // marble
     var scale = marble.falling > 0 ? Math.max(0, 1 - marble.falling) : 1;
-    if (scale > 0) drawMarble(L.x + marble.x * T, L.y + marble.y * T, R * T * scale, marbleColor(), marble.spin);
+    if (scale > 0) drawHero(L.x + marble.x * T, L.y + marble.y * T, R * T * scale, marble.spin, marble.face || -1);
     ctx.restore();
   }
 
@@ -1126,10 +1178,10 @@
     if (game.mode !== 'free') text('\u2B50 ' + game.points + ' points', W / 2, y, U * 4.8 * pop, '#ffe14d');
     if (game.mode === 'race') {
       var best = save.best['race-' + game.level + '-' + game.diff];
-      text('Stars ' + (game.stars.length - starsLeft()) + '/' + game.stars.length + '   \u23F1 ' + fmtTime(game.time) + (best ? '  Best ' + fmtTime(best) : ''), W - U * 16, y, U * 3.8, '#fff', 'right');
+      text(cap(theme().many) + ' ' + (game.stars.length - starsLeft()) + '/' + game.stars.length + '   \u23F1 ' + fmtTime(game.time) + (best ? '  Best ' + fmtTime(best) : ''), W - U * 16, y, U * 3.8, '#fff', 'right');
     } else if (game.mode !== 'free') {
       var total = game.stars.length;
-      text('Stars ' + (total - starsLeft()) + ' / ' + total, W - U * 16, y, U * 4.2, '#fff', 'right');
+      text(cap(theme().many) + ' ' + (total - starsLeft()) + ' / ' + total, W - U * 16, y, U * 4.2, '#fff', 'right');
     }
     // pause button for touch
     var s = U * 8;
@@ -1211,8 +1263,10 @@
     var c = card(Math.min(W * 0.92, U * 120), Math.min(H * 0.9, U * 92));
     var mode = currentMode();
     text('How to play', c.x + c.w / 2, c.y + c.h * 0.09, U * 7, '#3a1d6e');
-    var goal = game.mode === 'race' ? 'Get every star. Then race to the flag!' :
-      game.mode === 'hit' ? 'Hit all the stars. Then go to the flag!' : 'Get every star. Then go to the flag!';
+    var th = theme();
+    var goal = game.mode === 'race' ? 'Get every ' + th.one + '. Then race to the flag!' :
+      'Get all the ' + th.many + '. Then go to the flag!';
+    if (th.hero) goal = th.hero + ' ' + th.name + ' game! ' + goal;
     if (game.mode === 'free') goal = 'A big field! Roll anywhere and practice!';
     else goal += '  (' + DIFFS[game.diff].name + ')';
     text(mode.emoji + ' ' + goal, c.x + c.w / 2, c.y + c.h * 0.19, U * 4.4, '#e0457b');
@@ -1277,13 +1331,15 @@
     var last = !practice && game.level + 1 >= LEVELS.length;
     var bounce = Math.abs(Math.sin(t * 4)) * U * 1.5;
     text(last ? 'You beat every maze! \uD83C\uDFC6' : 'You did it! \uD83C\uDF89', c.x + c.w / 2, c.y + c.h * 0.16 - bounce, U * 8, '#e0457b');
-    drawMarble(c.x + c.w / 2, c.y + c.h * 0.36, U * 6, marbleColor(), t * 3);
+    drawHero(c.x + c.w / 2, c.y + c.h * 0.36, U * 6, t * 3, 1);
     if (game.mode === 'race') {
       text('Time: ' + fmtTime(game.time) + (game.newBest ? '  \u2B50 Best!' : ''), c.x + c.w / 2, c.y + c.h * 0.51, U * 5, '#3a1d6e');
-    } else if (game.mode === 'hit') {
-      text('You got every star! \u2B50', c.x + c.w / 2, c.y + c.h * 0.51, U * 5, '#3a1d6e');
     } else {
-      text('You got every star! \u2B50', c.x + c.w / 2, c.y + c.h * 0.51, U * 5, '#3a1d6e');
+      text('You got every ' + theme().one + '!', c.x + c.w / 2, c.y + c.h * 0.51, U * 5, '#3a1d6e');
+    }
+    if (!practice && !last) {
+      var nt = themeOf(game.level + 1);
+      text('Next: ' + (nt.hero || '\uD83D\uDD35') + ' ' + nt.name + ' game!', c.x + c.w / 2, c.y + c.h * 0.92, U * 4, '#6a5a8a');
     }
     text('\u2B50 ' + game.points + ' points   \u26A1 Speed ' + speedNumber(), c.x + c.w / 2, c.y + c.h * 0.62, U * 4.2, '#e0457b');
     var items = practice ? ['\uD83D\uDD01 Try again', '\uD83E\uDDEA Pick a maze'] : [last ? '\uD83D\uDD01 Play again' : '\u27A1 Next maze', '\uD83C\uDFE0 Menu'];

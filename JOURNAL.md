@@ -128,3 +128,19 @@
 - It's a big green grassy field with little flowers.
 - The field is bigger than the screen. The screen moves with your marble so you can roll far away.
 - No points and no clock. Just roll and practice.
+
+## December 21, 2026: Horse, dog and dolphin games
+
+**What Bella asked for, in her words:**
+
+> "I want it to be: every time that I finish that level, I want it to become a game, a horse game. Then I want it to be a dog game, and I want it to be a dolphin game. That's all the games I want it to be."
+
+**What got built:**
+
+- Maze 1 is the marble game.
+- Maze 2 is a horse game 🐎. You are a horse on a farm. Get the carrots 🥕. The walls are fences.
+- Maze 3 is a dog game 🐕. You are a dog in a yard. Get the bones 🦴. The walls are bushes.
+- Maze 4 is a dolphin game 🐬. You are a dolphin in the ocean. Get the fish 🐟. The walls are coral.
+- Then it goes around again: marble, horse, dog, dolphin.
+- The horse, dog and dolphin glow in the color you picked.
+- The "You did it!" screen tells you which game is next.
