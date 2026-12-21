@@ -55,3 +55,15 @@
 - Every 40 points, it gets harder. The marble rolls faster and gets more slippery. The screen says "Harder! Speed 2!"
 - The top of the screen shows your Speed. The "You did it!" screen shows your points.
 - Points start over when you pick a new way to play.
+
+## December 21, 2026: Get every star first
+
+**What Bella asked for, in her words:**
+
+> "I don't just want 'I can go to that place.' I still want to get every heart, and it won't let me go."
+
+**What got built:**
+
+- The flag stays locked until you get every star. This works in Race, Hit and Free Play.
+- If you roll to the flag too soon, it says "Get every star first!"
+- The top of the screen shows how many stars you have, like "Stars 2/4".

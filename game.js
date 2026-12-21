@@ -393,11 +393,9 @@
         if (hardness() > before) {
           toastMsg('\u26A1 Harder! Speed ' + (hardness() + 1) + '!');
           Sound.win();
-        } else if (game.mode === 'hit') {
+        } else {
           var left = starsLeft();
           toastMsg(left ? '+' + POINTS_PER_STAR + '!  ' + left + ' more!' : 'All stars! Go to the flag!');
-        } else {
-          toastMsg('+' + POINTS_PER_STAR + ' points!');
         }
       }
     }
@@ -418,10 +416,10 @@
     var g = game.map.goal;
     var gx = g.x - marble.x, gy = g.y - marble.y;
     if (gx * gx + gy * gy < 0.42 * 0.42) {
-      if (game.mode === 'hit' && starsLeft() > 0) {
+      if (starsLeft() > 0) {
         if (game.lockCool <= 0) {
           Sound.locked();
-          toastMsg('Hit all the stars first!');
+          toastMsg('Get every star first!');
           game.lockCool = 1.5;
         }
       } else {
@@ -886,7 +884,7 @@
     }
     // goal flag
     var g = m.goal;
-    var open = !(game.mode === 'hit' && starsLeft() > 0);
+    var open = starsLeft() === 0;
     var gxp = L.x + g.x * T, gyp = L.y + g.y * T;
     var pulse = open ? 1 + Math.sin(t * 5) * 0.08 : 1;
     ctx.fillStyle = open ? 'rgba(255,90,140,0.35)' : 'rgba(120,120,120,0.3)';
@@ -943,8 +941,8 @@
     text('\u2B50 ' + game.points + ' points', W / 2, y, U * 4.8 * pop, '#ffe14d');
     if (game.mode === 'race') {
       var best = save.best['race-' + game.level];
-      text('\u23F1 ' + fmtTime(game.time) + (best ? '   Best ' + fmtTime(best) : ''), W - U * 16, y, U * 4.2, '#fff', 'right');
-    } else if (game.mode === 'hit') {
+      text('Stars ' + (game.stars.length - starsLeft()) + '/' + game.stars.length + '   \u23F1 ' + fmtTime(game.time) + (best ? '  Best ' + fmtTime(best) : ''), W - U * 16, y, U * 3.8, '#fff', 'right');
+    } else {
       var total = game.stars.length;
       text('Stars ' + (total - starsLeft()) + ' / ' + total, W - U * 16, y, U * 4.2, '#fff', 'right');
     }
@@ -1028,8 +1026,8 @@
     var c = card(Math.min(W * 0.92, U * 120), Math.min(H * 0.9, U * 92));
     var mode = currentMode();
     text('How to play', c.x + c.w / 2, c.y + c.h * 0.09, U * 7, '#3a1d6e');
-    var goal = game.mode === 'race' ? 'Roll to the flag fast! Stars = points!' :
-      game.mode === 'hit' ? 'Hit all the stars. Then go to the flag!' : 'Roll anywhere! Stars = points!';
+    var goal = game.mode === 'race' ? 'Get every star. Then race to the flag!' :
+      game.mode === 'hit' ? 'Hit all the stars. Then go to the flag!' : 'Get every star. Then go to the flag!';
     text(mode.emoji + ' ' + goal, c.x + c.w / 2, c.y + c.h * 0.19, U * 4.4, '#e0457b');
     var rowH = c.h * 0.105;
     var lx = c.x + c.w * 0.18, tx = c.x + c.w * 0.3;
@@ -1095,9 +1093,9 @@
     if (game.mode === 'race') {
       text('Time: ' + fmtTime(game.time) + (game.newBest ? '  \u2B50 Best!' : ''), c.x + c.w / 2, c.y + c.h * 0.51, U * 5, '#3a1d6e');
     } else if (game.mode === 'hit') {
-      text('You hit all the stars! \u2B50', c.x + c.w / 2, c.y + c.h * 0.51, U * 5, '#3a1d6e');
+      text('You got every star! \u2B50', c.x + c.w / 2, c.y + c.h * 0.51, U * 5, '#3a1d6e');
     } else {
-      text('Great rolling!', c.x + c.w / 2, c.y + c.h * 0.51, U * 5, '#3a1d6e');
+      text('You got every star! \u2B50', c.x + c.w / 2, c.y + c.h * 0.51, U * 5, '#3a1d6e');
     }
     text('\u2B50 ' + game.points + ' points   \u26A1 Speed ' + (hardness() + 1), c.x + c.w / 2, c.y + c.h * 0.62, U * 4.2, '#e0457b');
     var items = [last ? '\uD83D\uDD01 Play again' : '\u27A1 Next maze', '\uD83C\uDFE0 Menu'];
