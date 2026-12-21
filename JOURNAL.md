@@ -41,3 +41,17 @@
 - A "How to play" card, a pause menu, a "You did it!" screen with confetti, and happy sounds.
 - Works with the arcade stick, a keyboard, and an iPad (drag your finger to tilt).
 - A Controls screen to test every button and change buttons.
+
+## December 21, 2026: Points!
+
+**What Bella asked for, in her words:**
+
+> "Every time I get a star, I want to get points, and the higher the points, the harder I get."
+
+**What got built:**
+
+- Every star gives 10 points. The points show at the top of the screen.
+- Stars are now in every way to play: Race, Hit and Free Play.
+- Every 40 points, it gets harder. The marble rolls faster and gets more slippery. The screen says "Harder! Speed 2!"
+- The top of the screen shows your Speed. The "You did it!" screen shows your points.
+- Points start over when you pick a new way to play.

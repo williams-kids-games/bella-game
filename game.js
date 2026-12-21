@@ -266,7 +266,7 @@
   var game = {
     mode: 'race', level: 0, map: null, time: 0,
     stars: [], holes: [], particles: [], confetti: [],
-    tilt: { x: 0, y: 0 }, newBest: false, lockCool: 0
+    tilt: { x: 0, y: 0 }, newBest: false, lockCool: 0, points: 0
   };
   var marble = { x: 0, y: 0, vx: 0, vy: 0, spin: 0, falling: 0 };
   var R = 0.3;   // marble size in tiles: medium, not big
@@ -299,7 +299,7 @@
     game.particles = [];
     game.confetti = [];
     game.newBest = false;
-    game.stars = game.mode === 'race' ? [] : game.map.stars.map(function (s) { return { x: s.x, y: s.y, hit: false, pop: 0 }; });
+    game.stars = game.map.stars.map(function (s) { return { x: s.x, y: s.y, hit: false, pop: 0 }; });
     game.holes = game.mode === 'free' ? [] : game.map.holes.slice();
     resetMarble();
     Sound.choose();
@@ -311,6 +311,10 @@
     marble.vx = marble.vy = 0;
     marble.falling = 0;
   }
+  var POINTS_PER_STAR = 10;
+  var POINTS_PER_SPEED = 40;  // every 40 points, it gets a little harder
+  var MAX_HARD = 5;
+  function hardness() { return Math.min(MAX_HARD, Math.floor(game.points / POINTS_PER_SPEED)); }
   function starsLeft() {
     var n = 0;
     for (var i = 0; i < game.stars.length; i++) if (!game.stars[i].hit) n++;
@@ -353,9 +357,11 @@
       return;
     }
 
-    var ACCEL = 9;      // how strong the tilt pulls
-    var DRAG = 1.9;     // how fast it slows down
-    var MAX = 5.5;      // top speed, tiles per second
+    // Bella: "the higher the points, the harder it gets."
+    var hard = hardness();
+    var ACCEL = 9 + hard * 1.6;     // how strong the tilt pulls
+    var DRAG = 1.9 - hard * 0.18;   // how fast it slows down (less = slippery)
+    var MAX = 5.5 + hard * 0.7;     // top speed, tiles per second
     marble.vx += game.tilt.x * ACCEL * dt;
     marble.vy += game.tilt.y * ACCEL * dt;
     var damp = Math.exp(-DRAG * dt);
@@ -381,9 +387,17 @@
         st.hit = true;
         Sound.star();
         burst(st.x, st.y, '#ffd21f', 16);
-        if (game.mode === 'hit') {
+        var before = hardness();
+        game.points += POINTS_PER_STAR;
+        game.pointPop = 0.6;
+        if (hardness() > before) {
+          toastMsg('\u26A1 Harder! Speed ' + (hardness() + 1) + '!');
+          Sound.win();
+        } else if (game.mode === 'hit') {
           var left = starsLeft();
-          toastMsg(left ? left + ' more!' : 'All stars! Go to the flag!');
+          toastMsg(left ? '+' + POINTS_PER_STAR + '!  ' + left + ' more!' : 'All stars! Go to the flag!');
+        } else {
+          toastMsg('+' + POINTS_PER_STAR + ' points!');
         }
       }
     }
@@ -590,6 +604,7 @@
     Sound.choose();
     game.mode = MODES[i].id;
     game.level = 0;
+    game.points = 0;
     howtoBack = 'mode';
     go('howto');
   }
@@ -922,14 +937,16 @@
   function drawHud() {
     var y = U * 5.5;
     var mode = currentMode();
-    text(LEVELS[game.level].name, U * 4, y, U * 4.5, '#fff', 'left');
-    text(mode.emoji + ' ' + mode.name, W / 2, y, U * 4.5, '#fff');
+    text(mode.emoji + ' ' + LEVELS[game.level].name + '   \u26A1 Speed ' + (hardness() + 1), U * 4, y, U * 4.2, '#fff', 'left');
+    if (game.pointPop > 0) game.pointPop -= 1 / 60;
+    var pop = 1 + Math.max(0, game.pointPop || 0) * 0.6;
+    text('\u2B50 ' + game.points + ' points', W / 2, y, U * 4.8 * pop, '#ffe14d');
     if (game.mode === 'race') {
       var best = save.best['race-' + game.level];
       text('\u23F1 ' + fmtTime(game.time) + (best ? '   Best ' + fmtTime(best) : ''), W - U * 16, y, U * 4.2, '#fff', 'right');
     } else if (game.mode === 'hit') {
       var total = game.stars.length;
-      text('\u2B50 ' + (total - starsLeft()) + ' / ' + total, W - U * 16, y, U * 4.5, '#ffe14d', 'right');
+      text('Stars ' + (total - starsLeft()) + ' / ' + total, W - U * 16, y, U * 4.2, '#fff', 'right');
     }
     // pause button for touch
     var s = U * 8;
@@ -1011,8 +1028,8 @@
     var c = card(Math.min(W * 0.92, U * 120), Math.min(H * 0.9, U * 92));
     var mode = currentMode();
     text('How to play', c.x + c.w / 2, c.y + c.h * 0.09, U * 7, '#3a1d6e');
-    var goal = game.mode === 'race' ? 'Roll to the flag fast!' :
-      game.mode === 'hit' ? 'Hit all the stars. Then go to the flag!' : 'Roll anywhere you want!';
+    var goal = game.mode === 'race' ? 'Roll to the flag fast! Stars = points!' :
+      game.mode === 'hit' ? 'Hit all the stars. Then go to the flag!' : 'Roll anywhere! Stars = points!';
     text(mode.emoji + ' ' + goal, c.x + c.w / 2, c.y + c.h * 0.19, U * 4.4, '#e0457b');
     var rowH = c.h * 0.105;
     var lx = c.x + c.w * 0.18, tx = c.x + c.w * 0.3;
@@ -1076,12 +1093,13 @@
     text(last ? 'You beat every maze! \uD83C\uDFC6' : 'You did it! \uD83C\uDF89', c.x + c.w / 2, c.y + c.h * 0.16 - bounce, U * 8, '#e0457b');
     drawMarble(c.x + c.w / 2, c.y + c.h * 0.36, U * 6, marbleColor(), t * 3);
     if (game.mode === 'race') {
-      text('Time: ' + fmtTime(game.time) + (game.newBest ? '  \u2B50 Best!' : ''), c.x + c.w / 2, c.y + c.h * 0.53, U * 5, '#3a1d6e');
+      text('Time: ' + fmtTime(game.time) + (game.newBest ? '  \u2B50 Best!' : ''), c.x + c.w / 2, c.y + c.h * 0.51, U * 5, '#3a1d6e');
     } else if (game.mode === 'hit') {
-      text('You hit all the stars! \u2B50', c.x + c.w / 2, c.y + c.h * 0.53, U * 5, '#3a1d6e');
+      text('You hit all the stars! \u2B50', c.x + c.w / 2, c.y + c.h * 0.51, U * 5, '#3a1d6e');
     } else {
-      text('Great rolling!', c.x + c.w / 2, c.y + c.h * 0.53, U * 5, '#3a1d6e');
+      text('Great rolling!', c.x + c.w / 2, c.y + c.h * 0.51, U * 5, '#3a1d6e');
     }
+    text('\u2B50 ' + game.points + ' points   \u26A1 Speed ' + (hardness() + 1), c.x + c.w / 2, c.y + c.h * 0.62, U * 4.2, '#e0457b');
     var items = [last ? '\uD83D\uDD01 Play again' : '\u27A1 Next maze', '\uD83C\uDFE0 Menu'];
     var bw = c.w * 0.38, bh = c.h * 0.16;
     for (var j = 0; j < 2; j++) {
