@@ -37,7 +37,17 @@
   var MODES = [
     { id: 'race', name: 'Race', emoji: '\uD83C\uDFC1', words: 'Beat the clock!' },
     { id: 'hit', name: 'Hit', emoji: '\u2B50', words: 'Hit all the stars!' },
-    { id: 'free', name: 'Free Play', emoji: '\uD83C\uDF88', words: 'Just roll!' }
+    { id: 'free', name: 'Free Play', emoji: '\uD83C\uDF88', words: 'Just roll!' },
+    { id: 'practice', name: 'Practice', emoji: '\uD83E\uDDEA', words: 'Test any maze!' }
+  ];
+  var MODE_COLORS = ['#ff7b54', '#ffcf3f', '#5be3a0', '#7fb2ff'];
+
+  // Bella: "easy, medium, hard, extra hard"
+  var DIFFS = [
+    { name: 'Easy', emoji: '\uD83D\uDE42', words: 'No holes. Slow.', color: '#5be3a0', speed: 0, holes: -1 },
+    { name: 'Medium', emoji: '\uD83D\uDE03', words: 'Some holes.', color: '#ffcf3f', speed: 1, holes: 0 },
+    { name: 'Hard', emoji: '\uD83D\uDE2C', words: 'More holes. Fast!', color: '#ff9a3c', speed: 2.5, holes: 1 },
+    { name: 'Extra Hard', emoji: '\uD83D\uDD25', words: 'So many holes!', color: '#ff4f6b', speed: 4, holes: 2 }
   ];
 
   var ACTION_WORDS = { choose: 'Go!', back: 'Back', pause: 'Pause', up: 'Tilt', down: 'Tilt', left: 'Tilt', right: 'Tilt', escape: 'Back' };
@@ -266,7 +276,7 @@
   var game = {
     mode: 'race', level: 0, map: null, time: 0,
     stars: [], holes: [], particles: [], confetti: [],
-    tilt: { x: 0, y: 0 }, newBest: false, lockCool: 0, points: 0
+    tilt: { x: 0, y: 0 }, newBest: false, lockCool: 0, points: 0, diff: 1
   };
   var marble = { x: 0, y: 0, vx: 0, vy: 0, spin: 0, falling: 0 };
   var R = 0.3;   // marble size in tiles: medium, not big
@@ -300,10 +310,55 @@
     game.confetti = [];
     game.newBest = false;
     game.stars = game.map.stars.map(function (s) { return { x: s.x, y: s.y, hit: false, pop: 0 }; });
-    game.holes = game.mode === 'free' ? [] : game.map.holes.slice();
+    game.holes = holesFor(game.level, game.diff);
     resetMarble();
     Sound.choose();
     go('play');
+  }
+  // Holes depend on how hard you picked, and get more every maze.
+  // They are never put where they would block the flag or a star.
+  function holesFor(level, diff) {
+    if (game.mode === 'free' || DIFFS[diff].holes < 0) return [];
+    var m = game.map;
+    var holes = m.holes.slice();
+    var extra = [0, 1 + Math.floor(level / 2), 2 + level, 3 + Math.round(level * 1.5)][diff];
+    if (!extra) return holes;
+    var seed = level * 97 + diff * 13 + 7;
+    function rand() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+    var spots = [];
+    for (var y = 1; y < m.h - 1; y++) for (var x = 1; x < m.w - 1; x++) {
+      if (m.rows[y][x] !== '.') continue;
+      if (Math.abs(x + 0.5 - m.start.x) + Math.abs(y + 0.5 - m.start.y) < 3) continue;
+      if (Math.abs(x + 0.5 - m.goal.x) + Math.abs(y + 0.5 - m.goal.y) < 2) continue;
+      spots.push({ x: x + 0.5, y: y + 0.5 });
+    }
+    for (var i = spots.length - 1; i > 0; i--) { var j = Math.floor(rand() * (i + 1)); var t = spots[i]; spots[i] = spots[j]; spots[j] = t; }
+    for (var k = 0; k < spots.length && extra > 0; k++) {
+      holes.push(spots[k]);
+      if (canReachAll(holes)) extra--; else holes.pop();
+    }
+    return holes;
+  }
+  function canReachAll(holes) {
+    var m = game.map;
+    var blocked = {};
+    for (var i = 0; i < holes.length; i++) blocked[Math.floor(holes[i].x) + ',' + Math.floor(holes[i].y)] = true;
+    var sx = Math.floor(m.start.x), sy = Math.floor(m.start.y);
+    var seen = {}; seen[sx + ',' + sy] = true;
+    var q = [[sx, sy]];
+    while (q.length) {
+      var p = q.shift();
+      var d = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+      for (var j = 0; j < 4; j++) {
+        var nx = p[0] + d[j][0], ny = p[1] + d[j][1], key = nx + ',' + ny;
+        if (seen[key] || blocked[key] || solid(nx, ny)) continue;
+        seen[key] = true;
+        q.push([nx, ny]);
+      }
+    }
+    var need = m.stars.concat([m.goal]);
+    for (var n = 0; n < need.length; n++) if (!seen[Math.floor(need[n].x) + ',' + Math.floor(need[n].y)]) return false;
+    return true;
   }
   function resetMarble() {
     marble.x = game.map.start.x;
@@ -313,8 +368,13 @@
   }
   var POINTS_PER_STAR = 10;
   var POINTS_PER_SPEED = 40;  // every 40 points, it gets a little harder
-  var MAX_HARD = 5;
-  function hardness() { return Math.min(MAX_HARD, Math.floor(game.points / POINTS_PER_SPEED)); }
+  var MAX_HARD = 8;
+  // How hard it is right now: your pick, plus which maze, plus your points.
+  function hardness() {
+    var h = DIFFS[game.diff].speed + game.level * 0.4 + Math.floor(game.points / POINTS_PER_SPEED) * 0.5;
+    return Math.min(MAX_HARD, h);
+  }
+  function speedNumber() { return Math.floor(hardness()) + 1; }
   function starsLeft() {
     var n = 0;
     for (var i = 0; i < game.stars.length; i++) if (!game.stars[i].hit) n++;
@@ -387,11 +447,11 @@
         st.hit = true;
         Sound.star();
         burst(st.x, st.y, '#ffd21f', 16);
-        var before = hardness();
+        var before = speedNumber();
         game.points += POINTS_PER_STAR;
         game.pointPop = 0.6;
-        if (hardness() > before) {
-          toastMsg('\u26A1 Harder! Speed ' + (hardness() + 1) + '!');
+        if (speedNumber() > before) {
+          toastMsg('\u26A1 Harder! Speed ' + speedNumber() + '!');
           Sound.win();
         } else {
           var left = starsLeft();
@@ -471,7 +531,7 @@
   function winLevel() {
     Sound.win();
     if (game.mode === 'race') {
-      var key = 'race-' + game.level;
+      var key = 'race-' + game.level + '-' + game.diff;
       var best = save.best[key];
       if (!best || game.time < best) { save.best[key] = Math.round(game.time * 10) / 10; game.newBest = true; writeSave(); }
       else game.newBest = false;
@@ -517,14 +577,26 @@
         break;
 
       case 'mode':
-        menuMove(3, 3);
+        menuMove(MODES.length, MODES.length);
         if (input.wasPressed('choose')) pickMode(menuIndex);
         else if (backPressed()) { Sound.back(); go('color', save.color); }
         break;
 
+      case 'diff':
+        menuMove(DIFFS.length, DIFFS.length);
+        if (input.wasPressed('choose')) pickDiff(menuIndex);
+        else if (backPressed()) { Sound.back(); diffBack(); }
+        break;
+
+      case 'pick':
+        menuMove(LEVELS.length, 4);
+        if (input.wasPressed('choose')) pickMaze(menuIndex);
+        else if (backPressed()) { Sound.back(); go('mode', MODES.indexOf(currentMode())); }
+        break;
+
       case 'howto':
         if (input.wasPressed('choose') || input.wasPressed('pause')) startLevel(game.level);
-        else if (backPressed()) { Sound.back(); go(howtoBack, howtoBack === 'pause' ? 1 : MODES.indexOf(currentMode())); }
+        else if (backPressed()) { Sound.back(); go(howtoBack, howtoBack === 'pause' ? 1 : game.diff); }
         break;
 
       case 'play':
@@ -603,7 +675,23 @@
     game.mode = MODES[i].id;
     game.level = 0;
     game.points = 0;
-    howtoBack = 'mode';
+    if (game.mode === 'practice') go('pick', 0);
+    else go('diff', game.diff);
+  }
+  function pickMaze(i) {
+    Sound.choose();
+    game.level = i;
+    game.points = 0;
+    go('diff', game.diff);
+  }
+  function diffBack() {
+    if (game.mode === 'practice') go('pick', game.level);
+    else go('mode', MODES.indexOf(currentMode()));
+  }
+  function pickDiff(i) {
+    Sound.choose();
+    game.diff = i;
+    howtoBack = 'diff';
     go('howto');
   }
   function pauseChoice(i) {
@@ -615,8 +703,12 @@
   }
   function winChoice(i) {
     Sound.choose();
-    if (i === 0) {
+    if (game.mode === 'practice') {
+      if (i === 0) startLevel(game.level);
+      else go('pick', game.level);
+    } else if (i === 0) {
       var next = game.level + 1 < LEVELS.length ? game.level + 1 : 0;
+      if (next === 0) game.points = 0;
       startLevel(next);
     } else go('mode', MODES.indexOf(currentMode()));
   }
@@ -660,6 +752,8 @@
       case 'gender': drawGender(t); break;
       case 'color': drawColor(t); break;
       case 'mode': drawMode(t); break;
+      case 'diff': drawDiff(t); break;
+      case 'pick': drawPick(t); break;
       case 'howto': drawBoard(t); drawHowTo(t); break;
       case 'play': drawBoard(t); drawHud(); drawTouchStick(); break;
       case 'pause': drawBoard(t); drawHud(); drawPause(t); break;
@@ -793,33 +887,59 @@
     backButton(function () { Sound.back(); go('gender', save.gender === 'boy' ? 0 : 1); });
   }
 
-  function drawMode(t) {
-    outlinedText('How do you want to play?', W / 2, H * 0.14, U * 7.5);
-    var cw = Math.min(W * 0.29, U * 40), ch = Math.min(H * 0.5, U * 50);
-    var gap = Math.min(U * 4, W * 0.03);
-    for (var i = 0; i < 3; i++) {
-      var x = W / 2 + (i - 1) * (cw + gap) - cw / 2;
-      var y = H * 0.28;
+  // A row (or rows) of big cards to pick from.
+  function drawCards(items, cols, onPick, top) {
+    var rows = Math.ceil(items.length / cols);
+    var gap = Math.min(U * 3, W * 0.02);
+    var cw = Math.min((W * 0.94 - gap * (cols - 1)) / cols, U * 40);
+    var ch = Math.min((H * (rows > 1 ? 0.62 : 0.52) - gap * (rows - 1)) / rows, U * 50);
+    for (var i = 0; i < items.length; i++) {
+      var r = Math.floor(i / cols), c = i % cols;
+      var x = W / 2 + (c - (cols - 1) / 2) * (cw + gap) - cw / 2;
+      var y = top + r * (ch + gap);
+      var it = items[i];
       var sel = menuIndex === i;
-      var bob = sel ? Math.sin(t * 6) * U * 0.8 : 0;
-      var colors = ['#ff7b54', '#ffcf3f', '#5be3a0'];
+      var bob = sel ? Math.sin(stateTime * 6) * U * 0.8 : 0;
       ctx.save();
       if (sel) { ctx.shadowColor = '#fff'; ctx.shadowBlur = U * 5; }
-      rrect(x, y + bob, cw, ch, U * 6);
-      ctx.fillStyle = sel ? colors[i] : 'rgba(255,255,255,0.15)';
+      rrect(x, y + bob, cw, ch, U * 5);
+      ctx.fillStyle = sel ? it.color : 'rgba(255,255,255,0.15)';
       ctx.fill();
       ctx.restore();
       ctx.lineWidth = U * 0.8;
       ctx.strokeStyle = sel ? '#fff' : 'rgba(255,255,255,0.4)';
-      rrect(x, y + bob, cw, ch, U * 6);
+      rrect(x, y + bob, cw, ch, U * 5);
       ctx.stroke();
-      text(MODES[i].emoji, x + cw / 2, y + ch * 0.3 + bob, Math.min(U * 14, cw * 0.4), '#fff');
-      text(MODES[i].name, x + cw / 2, y + ch * 0.62 + bob, Math.min(U * 7, cw * 0.17), sel ? '#3a1d6e' : '#fff');
-      text(MODES[i].words, x + cw / 2, y + ch * 0.8 + bob, Math.min(U * 3.8, cw * 0.085), sel ? '#3a1d6e' : 'rgba(255,255,255,0.8)');
-      (function (idx) { addHit(x, y, cw, ch, function () { menuIndex = idx; pickMode(idx); }); })(i);
+      var small = !it.words;
+      text(it.emoji, x + cw / 2, y + ch * (small ? 0.38 : 0.3) + bob, Math.min(U * 14, cw * 0.38, ch * 0.4), '#fff');
+      text(it.name, x + cw / 2, y + ch * (small ? 0.78 : 0.62) + bob, Math.min(U * 6.5, cw * 0.16, ch * 0.2), sel ? '#3a1d6e' : '#fff');
+      if (it.words) text(it.words, x + cw / 2, y + ch * 0.8 + bob, Math.min(U * 3.6, cw * 0.09), sel ? '#3a1d6e' : 'rgba(255,255,255,0.8)');
+      (function (idx) { addHit(x, y, cw, ch, function () { menuIndex = idx; onPick(idx); }); })(i);
     }
+  }
+
+  function drawMode(t) {
+    outlinedText('How do you want to play?', W / 2, H * 0.14, U * 7.5);
+    drawCards(MODES.map(function (m, i) { return { emoji: m.emoji, name: m.name, words: m.words, color: MODE_COLORS[i] }; }), MODES.length, pickMode, H * 0.28);
     hint('Stick to pick.  ' + keyLabel(input.codeForAction('choose')) + ' to go!');
     backButton(function () { Sound.back(); go('color', save.color); });
+  }
+
+  function drawDiff(t) {
+    outlinedText('How hard?', W / 2, H * 0.14, U * 8);
+    drawCards(DIFFS, DIFFS.length, pickDiff, H * 0.28);
+    hint('Every maze gets a little harder!');
+    backButton(function () { Sound.back(); diffBack(); });
+  }
+
+  function drawPick(t) {
+    outlinedText('\uD83E\uDDEA Pick a maze to test', W / 2, H * 0.12, U * 7);
+    var items = LEVELS.map(function (L, i) {
+      return { emoji: String(i + 1), name: L.name, color: ['#5be3a0', '#7fd8ff', '#ffcf3f', '#ff9a3c', '#ff7bb0', '#b98bff', '#ff4f6b', '#4fd1c5'][i % 8] };
+    });
+    drawCards(items, 4, pickMaze, H * 0.22);
+    hint('Stick to pick.  ' + keyLabel(input.codeForAction('choose')) + ' to go!');
+    backButton(function () { Sound.back(); go('mode', MODES.indexOf(currentMode())); });
   }
 
   // The board fits the screen, below the top bar.
@@ -938,12 +1058,12 @@
   function drawHud() {
     var y = U * 5.5;
     var mode = currentMode();
-    text(mode.emoji + ' ' + LEVELS[game.level].name + '   \u26A1 Speed ' + (hardness() + 1), U * 4, y, U * 4.2, '#fff', 'left');
+    text(mode.emoji + ' ' + LEVELS[game.level].name + '   \u26A1 Speed ' + speedNumber(), U * 4, y, U * 4.2, '#fff', 'left');
     if (game.pointPop > 0) game.pointPop -= 1 / 60;
     var pop = 1 + Math.max(0, game.pointPop || 0) * 0.6;
     text('\u2B50 ' + game.points + ' points', W / 2, y, U * 4.8 * pop, '#ffe14d');
     if (game.mode === 'race') {
-      var best = save.best['race-' + game.level];
+      var best = save.best['race-' + game.level + '-' + game.diff];
       text('Stars ' + (game.stars.length - starsLeft()) + '/' + game.stars.length + '   \u23F1 ' + fmtTime(game.time) + (best ? '  Best ' + fmtTime(best) : ''), W - U * 16, y, U * 3.8, '#fff', 'right');
     } else {
       var total = game.stars.length;
@@ -1031,6 +1151,7 @@
     text('How to play', c.x + c.w / 2, c.y + c.h * 0.09, U * 7, '#3a1d6e');
     var goal = game.mode === 'race' ? 'Get every star. Then race to the flag!' :
       game.mode === 'hit' ? 'Hit all the stars. Then go to the flag!' : 'Get every star. Then go to the flag!';
+    goal += '  (' + DIFFS[game.diff].name + ')';
     text(mode.emoji + ' ' + goal, c.x + c.w / 2, c.y + c.h * 0.19, U * 4.4, '#e0457b');
     var rowH = c.h * 0.105;
     var lx = c.x + c.w * 0.18, tx = c.x + c.w * 0.3;
@@ -1089,7 +1210,8 @@
       ctx.restore();
     }
     var c = card(Math.min(W * 0.85, U * 95), Math.min(H * 0.8, U * 78));
-    var last = game.level + 1 >= LEVELS.length;
+    var practice = game.mode === 'practice';
+    var last = !practice && game.level + 1 >= LEVELS.length;
     var bounce = Math.abs(Math.sin(t * 4)) * U * 1.5;
     text(last ? 'You beat every maze! \uD83C\uDFC6' : 'You did it! \uD83C\uDF89', c.x + c.w / 2, c.y + c.h * 0.16 - bounce, U * 8, '#e0457b');
     drawMarble(c.x + c.w / 2, c.y + c.h * 0.36, U * 6, marbleColor(), t * 3);
@@ -1100,8 +1222,8 @@
     } else {
       text('You got every star! \u2B50', c.x + c.w / 2, c.y + c.h * 0.51, U * 5, '#3a1d6e');
     }
-    text('\u2B50 ' + game.points + ' points   \u26A1 Speed ' + (hardness() + 1), c.x + c.w / 2, c.y + c.h * 0.62, U * 4.2, '#e0457b');
-    var items = [last ? '\uD83D\uDD01 Play again' : '\u27A1 Next maze', '\uD83C\uDFE0 Menu'];
+    text('\u2B50 ' + game.points + ' points   \u26A1 Speed ' + speedNumber(), c.x + c.w / 2, c.y + c.h * 0.62, U * 4.2, '#e0457b');
+    var items = practice ? ['\uD83D\uDD01 Try again', '\uD83E\uDDEA Pick a maze'] : [last ? '\uD83D\uDD01 Play again' : '\u27A1 Next maze', '\uD83C\uDFE0 Menu'];
     var bw = c.w * 0.38, bh = c.h * 0.16;
     for (var j = 0; j < 2; j++) {
       (function (idx) {

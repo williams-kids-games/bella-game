@@ -78,3 +78,27 @@
 
 - The flag is now the same color as the marble you picked.
 - The boy "Green" marble is now called "Emerald".
+
+## December 21, 2026: Harder and harder
+
+**What Bella asked for, in her words:**
+
+> "My game does seem a little bit easy. Every level, I want it to get harder. It's not really getting too hard, and I want it to hit, like I said, so you can say medium, easy, extra hard, or hard. That's what I want it. Can you do that? I want something that I can just test stuff on too, but not free play."
+
+**Bella's choices:**
+
+- Every level gets harder.
+- You pick how hard: Easy, Medium, Hard or Extra Hard.
+- A place to test stuff that is not Free Play.
+
+**What got built:**
+
+- 5 new mazes. Now there are 8. Each one is bigger than the last.
+- A "How hard?" screen: Easy, Medium, Hard, Extra Hard.
+  - Easy: no holes, slow marble.
+  - Medium: some holes.
+  - Hard: more holes, faster marble.
+  - Extra Hard: so many holes, super fast and slippery!
+- Every new maze gets faster and has more holes. Points still make it faster too.
+- Holes are never put where they block the flag or a star.
+- New "Practice" mode 🧪: pick any maze and any hard level to test it.
