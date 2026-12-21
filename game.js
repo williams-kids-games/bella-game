@@ -21,7 +21,7 @@
       { name: 'Sky Blue', c: '#5ec8ff' },
       { name: 'Ocean Blue', c: '#1e88e5' },
       { name: 'Navy Blue', c: '#2340b8' },
-      { name: 'Green', c: '#2ecc71' },
+      { name: 'Emerald', c: '#1fc274' },
       { name: 'Forest Green', c: '#17864a' },
       { name: 'Gold', c: '#f5b301' }
     ],
@@ -887,15 +887,18 @@
     var open = starsLeft() === 0;
     var gxp = L.x + g.x * T, gyp = L.y + g.y * T;
     var pulse = open ? 1 + Math.sin(t * 5) * 0.08 : 1;
-    ctx.fillStyle = open ? 'rgba(255,90,140,0.35)' : 'rgba(120,120,120,0.3)';
+    var fc = marbleColor();  // Bella: the flag is the same color as your marble
+    ctx.globalAlpha = open ? 0.4 : 0.25;
+    ctx.fillStyle = open ? fc : '#888';
     ctx.beginPath(); ctx.arc(gxp, gyp, T * 0.45 * pulse, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = open ? '#ff4f8b' : '#888';
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = open ? shade(fc, -0.2) : '#888';
     ctx.lineWidth = T * 0.08;
     ctx.stroke();
     ctx.strokeStyle = '#5a3a1a';
     ctx.lineWidth = T * 0.07;
     ctx.beginPath(); ctx.moveTo(gxp - T * 0.12, gyp + T * 0.3); ctx.lineTo(gxp - T * 0.12, gyp - T * 0.35); ctx.stroke();
-    ctx.fillStyle = open ? '#ff4f8b' : '#999';
+    ctx.fillStyle = open ? fc : shade(fc, 0.5);
     ctx.beginPath();
     var wave = Math.sin(t * 6) * T * 0.04;
     ctx.moveTo(gxp - T * 0.12, gyp - T * 0.35);

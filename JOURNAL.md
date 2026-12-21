@@ -31,7 +31,7 @@
 **What got built:**
 
 - Title screen, then "Are you a boy or a girl?", then "Pick your marble!"
-- Boy marbles: Sky Blue, Ocean Blue, Navy Blue, Green, Forest Green, Gold.
+- Boy marbles: Sky Blue, Ocean Blue, Navy Blue, Green, Forest Green, Gold. (Green became Emerald later the same day.)
 - Girl marbles: Yellow, Blue, Purple, Pink, Fuchsia.
 - Shiny marbles with a swirl inside.
 - Race: a clock, and your best time is saved.
@@ -67,3 +67,14 @@
 - The flag stays locked until you get every star. This works in Race, Hit and Free Play.
 - If you roll to the flag too soon, it says "Get every star first!"
 - The top of the screen shows how many stars you have, like "Stars 2/4".
+
+## December 21, 2026: The flag matches your marble
+
+**What Bella asked for, in her words:**
+
+> "If it's a boy playing and they hit boy, I want the flag to be emerald, that emerald color like that, or whatever their marble is, actually, whatever their marble is and they pick. I want it to be that."
+
+**What got built:**
+
+- The flag is now the same color as the marble you picked.
+- The boy "Green" marble is now called "Emerald".
