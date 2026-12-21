@@ -102,3 +102,16 @@
 - Every new maze gets faster and has more holes. Points still make it faster too.
 - Holes are never put where they block the flag or a star.
 - New "Practice" mode 🧪: pick any maze and any hard level to test it.
+
+## December 21, 2026: Free Play is a big open room
+
+**What Bella asked for, in her words:**
+
+> "In the free play, I actually want to be able to go anywhere else, everywhere. I don't want it to be really a challenge. I just want to get the hang of going side to side, all of it."
+
+**What got built:**
+
+- Free Play is now one big open room. No maze walls, no holes, no flag.
+- You can roll anywhere, slow and easy, to practice tilting.
+- Stars pop up around the room. When you get one, a new one shows up somewhere else.
+- Free Play skips the "How hard?" screen.

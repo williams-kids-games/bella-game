@@ -37,7 +37,7 @@
   var MODES = [
     { id: 'race', name: 'Race', emoji: '\uD83C\uDFC1', words: 'Beat the clock!' },
     { id: 'hit', name: 'Hit', emoji: '\u2B50', words: 'Hit all the stars!' },
-    { id: 'free', name: 'Free Play', emoji: '\uD83C\uDF88', words: 'Just roll!' },
+    { id: 'free', name: 'Free Play', emoji: '\uD83C\uDF88', words: 'Roll anywhere!' },
     { id: 'practice', name: 'Practice', emoji: '\uD83E\uDDEA', words: 'Test any maze!' }
   ];
   var MODE_COLORS = ['#ff7b54', '#ffcf3f', '#5be3a0', '#7fb2ff'];
@@ -281,8 +281,20 @@
   var marble = { x: 0, y: 0, vx: 0, vy: 0, spin: 0, falling: 0 };
   var R = 0.3;   // marble size in tiles: medium, not big
 
+  // Free Play: one big open room. No walls inside, no holes, no flag.
+  // Bella: "I just want to get the hang of going side to side."
+  var FREE_ROWS = (function () {
+    var rows = [], w = 21, h = 13;
+    for (var y = 0; y < h; y++) {
+      var r = '';
+      for (var x = 0; x < w; x++) r += (x === 0 || y === 0 || x === w - 1 || y === h - 1) ? '#' : (x === 10 && y === 6 ? 'S' : '.');
+      rows.push(r);
+    }
+    return rows;
+  })();
+
   function parseLevel(i) {
-    var rows = LEVELS[i].rows;
+    var rows = game.mode === 'free' ? FREE_ROWS : LEVELS[i].rows;
     var map = { w: rows[0].length, h: rows.length, rows: rows, start: null, goal: null, stars: [], holes: [] };
     for (var y = 0; y < rows.length; y++) {
       for (var x = 0; x < rows[y].length; x++) {
@@ -310,6 +322,7 @@
     game.confetti = [];
     game.newBest = false;
     game.stars = game.map.stars.map(function (s) { return { x: s.x, y: s.y, hit: false, pop: 0 }; });
+    if (game.mode === 'free') { game.stars = []; for (var f = 0; f < 3; f++) game.stars.push(freeStar()); }
     game.holes = holesFor(game.level, game.diff);
     resetMarble();
     Sound.choose();
@@ -360,6 +373,14 @@
     for (var n = 0; n < need.length; n++) if (!seen[Math.floor(need[n].x) + ',' + Math.floor(need[n].y)]) return false;
     return true;
   }
+  function freeStar() {
+    var m = game.map;
+    for (var tries = 0; tries < 50; tries++) {
+      var x = 1.5 + Math.floor(Math.random() * (m.w - 2)), y = 1.5 + Math.floor(Math.random() * (m.h - 2));
+      if (Math.abs(x - marble.x) + Math.abs(y - marble.y) > 4) return { x: x, y: y, hit: false, pop: 0 };
+    }
+    return { x: 1.5, y: 1.5, hit: false, pop: 0 };
+  }
   function resetMarble() {
     marble.x = game.map.start.x;
     marble.y = game.map.start.y;
@@ -371,6 +392,7 @@
   var MAX_HARD = 8;
   // How hard it is right now: your pick, plus which maze, plus your points.
   function hardness() {
+    if (game.mode === 'free') return 0;
     var h = DIFFS[game.diff].speed + game.level * 0.4 + Math.floor(game.points / POINTS_PER_SPEED) * 0.5;
     return Math.min(MAX_HARD, h);
   }
@@ -450,7 +472,10 @@
         var before = speedNumber();
         game.points += POINTS_PER_STAR;
         game.pointPop = 0.6;
-        if (speedNumber() > before) {
+        if (game.mode === 'free') {
+          toastMsg('+' + POINTS_PER_STAR + '!');
+          game.stars.push(freeStar());
+        } else if (speedNumber() > before) {
           toastMsg('\u26A1 Harder! Speed ' + speedNumber() + '!');
           Sound.win();
         } else {
@@ -474,7 +499,7 @@
 
     // Goal
     var g = game.map.goal;
-    var gx = g.x - marble.x, gy = g.y - marble.y;
+    var gx = g ? g.x - marble.x : 99, gy = g ? g.y - marble.y : 99;
     if (gx * gx + gy * gy < 0.42 * 0.42) {
       if (starsLeft() > 0) {
         if (game.lockCool <= 0) {
@@ -596,7 +621,7 @@
 
       case 'howto':
         if (input.wasPressed('choose') || input.wasPressed('pause')) startLevel(game.level);
-        else if (backPressed()) { Sound.back(); go(howtoBack, howtoBack === 'pause' ? 1 : game.diff); }
+        else if (backPressed()) { Sound.back(); go(howtoBack, howtoBack === 'pause' ? 1 : howtoBack === 'mode' ? MODES.indexOf(currentMode()) : game.diff); }
         break;
 
       case 'play':
@@ -676,6 +701,7 @@
     game.level = 0;
     game.points = 0;
     if (game.mode === 'practice') go('pick', 0);
+    else if (game.mode === 'free') { game.diff = 0; howtoBack = 'mode'; go('howto'); }
     else go('diff', game.diff);
   }
   function pickMaze(i) {
@@ -1004,6 +1030,7 @@
     }
     // goal flag
     var g = m.goal;
+    if (g) {
     var open = starsLeft() === 0;
     var gxp = L.x + g.x * T, gyp = L.y + g.y * T;
     var pulse = open ? 1 + Math.sin(t * 5) * 0.08 : 1;
@@ -1026,6 +1053,7 @@
     ctx.lineTo(gxp - T * 0.12, gyp - T * 0.08);
     ctx.fill();
     if (!open) text('\uD83D\uDD12', gxp + T * 0.15, gyp + T * 0.15, T * 0.3);
+    }
     // stars
     for (var i = 0; i < game.stars.length; i++) {
       var st = game.stars[i];
@@ -1058,14 +1086,14 @@
   function drawHud() {
     var y = U * 5.5;
     var mode = currentMode();
-    text(mode.emoji + ' ' + LEVELS[game.level].name + '   \u26A1 Speed ' + speedNumber(), U * 4, y, U * 4.2, '#fff', 'left');
+    text(mode.emoji + ' ' + (game.mode === 'free' ? 'Free Play' : LEVELS[game.level].name + '   \u26A1 Speed ' + speedNumber()), U * 4, y, U * 4.2, '#fff', 'left');
     if (game.pointPop > 0) game.pointPop -= 1 / 60;
     var pop = 1 + Math.max(0, game.pointPop || 0) * 0.6;
     text('\u2B50 ' + game.points + ' points', W / 2, y, U * 4.8 * pop, '#ffe14d');
     if (game.mode === 'race') {
       var best = save.best['race-' + game.level + '-' + game.diff];
       text('Stars ' + (game.stars.length - starsLeft()) + '/' + game.stars.length + '   \u23F1 ' + fmtTime(game.time) + (best ? '  Best ' + fmtTime(best) : ''), W - U * 16, y, U * 3.8, '#fff', 'right');
-    } else {
+    } else if (game.mode !== 'free') {
       var total = game.stars.length;
       text('Stars ' + (total - starsLeft()) + ' / ' + total, W - U * 16, y, U * 4.2, '#fff', 'right');
     }
@@ -1151,7 +1179,8 @@
     text('How to play', c.x + c.w / 2, c.y + c.h * 0.09, U * 7, '#3a1d6e');
     var goal = game.mode === 'race' ? 'Get every star. Then race to the flag!' :
       game.mode === 'hit' ? 'Hit all the stars. Then go to the flag!' : 'Get every star. Then go to the flag!';
-    goal += '  (' + DIFFS[game.diff].name + ')';
+    if (game.mode === 'free') goal = 'Roll anywhere! Practice tilting!';
+    else goal += '  (' + DIFFS[game.diff].name + ')';
     text(mode.emoji + ' ' + goal, c.x + c.w / 2, c.y + c.h * 0.19, U * 4.4, '#e0457b');
     var rowH = c.h * 0.105;
     var lx = c.x + c.w * 0.18, tx = c.x + c.w * 0.3;
