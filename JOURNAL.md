@@ -1,0 +1,43 @@
+# Bella's Build Journal
+
+## December 21, 2026: Marble Maze, day 1
+
+**What Bella asked for, in her words:**
+
+> "I want to make a maze game. It's going to be kind of like marble. You have to move the Joy-Con to where the marble is going to go. That's what I want it to be like."
+
+> "I don't want it to be big, but I want it to be kind of easy, but not too easy."
+
+> "The marbles are kind of medium, but I want the marble to be like you could pick boy or girl to play. If it's a girl, they can pick their color. If it's a boy, they can pick their color too."
+
+> "So you select if you're a boy or if you're a girl."
+
+> "I also want the marbles to be a boy color, like different shades of blue, and kind of make it tidy for the marble. Then the girl, the same thing, just in some girl colors."
+
+> "You can race, or you can hit. You just want free play. That's what I want too."
+
+> "The boy colors could be green and blue and gold, green and all that type of stuff. The girl colors could be yellow, blue, purple, pink, fuchsia, all that type of stuff."
+
+**Bella's choices:**
+
+- A maze game with a marble. You move the stick and the maze tilts so the marble rolls.
+- The marble is medium. Not big.
+- Kind of easy, but not too easy.
+- First you pick: boy or girl.
+- Boy marbles: shades of blue, green and gold.
+- Girl marbles: yellow, blue, purple, pink and fuchsia.
+- Three ways to play: Race, Hit and Free Play.
+
+**What got built:**
+
+- Title screen, then "Are you a boy or a girl?", then "Pick your marble!"
+- Boy marbles: Sky Blue, Ocean Blue, Navy Blue, Green, Forest Green, Gold.
+- Girl marbles: Yellow, Blue, Purple, Pink, Fuchsia.
+- Shiny marbles with a swirl inside.
+- Race: a clock, and your best time is saved.
+- Hit: hit all the stars, then the flag opens.
+- Free Play: no clock and no holes. Just roll.
+- 3 mazes. Maze 1 has no holes. Mazes 2 and 3 have a few holes to roll around.
+- A "How to play" card, a pause menu, a "You did it!" screen with confetti, and happy sounds.
+- Works with the arcade stick, a keyboard, and an iPad (drag your finger to tilt).
+- A Controls screen to test every button and change buttons.
