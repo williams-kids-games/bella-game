@@ -1,0 +1,11 @@
+{
+  "by": "Bella",
+  "games": [
+    {
+      "title": "Bella's Marble Maze",
+      "folder": "marble-maze",
+      "about": "Tilt the maze to roll your marble, horse, dog or dolphin to the flag.",
+      "cover": "marble-maze/cover.png"
+    }
+  ]
+}

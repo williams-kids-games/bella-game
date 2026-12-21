@@ -2,17 +2,23 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<title>Bella's Marble Maze</title>
-<meta name="claude:search" content="A kids marble maze game. Pick boy or girl, pick a shiny marble color, then tilt the maze with arrow keys or a finger to roll to the flag. Three ways to play: Race the clock, Hit all the stars, or Free Play. Tilt maze, labyrinth, rolling ball game.">
-<link rel="stylesheet" href="style.css">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bella's Games</title>
+<style>
+  body { margin: 0; min-height: 100vh; background: linear-gradient(#3a2a78, #1c5f7a); color: #fff;
+    font: bold 20px/1.4 "Arial Rounded MT Bold", "Trebuchet MS", system-ui, sans-serif; text-align: center; }
+  h1 { font-size: 48px; margin: 40px 16px 24px; }
+  .games { display: flex; flex-wrap: wrap; gap: 24px; justify-content: center; padding: 16px; }
+  a { color: #fff; text-decoration: none; background: rgba(255,255,255,0.15); border-radius: 20px; padding: 12px; width: 340px; max-width: 90vw; }
+  a:focus, a:hover { background: rgba(255,255,255,0.3); outline: 4px solid #ffcf3f; }
+  img { width: 100%; border-radius: 12px; display: block; }
+  p { margin: 10px 0 4px; }
+</style>
 </head>
 <body>
-<canvas id="game" tabindex="0" aria-label="Bella's Marble Maze game"></canvas>
-<script src="input.js"></script>
-<script src="sound.js"></script>
-<script src="levels.js"></script>
-<script src="game.js"></script>
+<h1>Bella's Games</h1>
+<div class="games">
+  <a href="marble-maze/"><img src="marble-maze/cover.png" alt=""><p>Bella's Marble Maze</p></a>
+</div>
 </body>
 </html>

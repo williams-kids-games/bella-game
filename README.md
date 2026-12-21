@@ -1,10 +1,8 @@
-# Bella's Marble Maze
+# Bella's Games
 
-Bella's first video game. Tilt the maze to roll your marble. Get every star, then go to the flag.
+Bella's video games. Each game lives in its own folder with its own `index.html`.
 
-- Play: open `index.html` in a browser.
-- Ways to play: Race, Hit, Free Play and Practice. Pick Easy, Medium, Hard or Extra Hard.
-- Controls: arrow keys or the arcade stick tilt the maze. Space is Go. Enter pauses. Escape goes back.
-- iPad: drag a finger to tilt.
-- Button tests: open `tests/input-test.html`, or run `node tests/input.test.js`.
-- Bella's story of building it is in `JOURNAL.md`.
+- `marble-maze/`: Bella's Marble Maze. Tilt the maze to roll your marble, horse, dog or dolphin to the flag.
+- `arcade.json` lists every game for the Williams Arcade.
+- Button tests for a game: open `marble-maze/tests/input-test.html`, or run `node marble-maze/tests/input.test.js`.
+- Bella's story of building her games is in `JOURNAL.md`.

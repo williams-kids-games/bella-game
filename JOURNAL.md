@@ -144,3 +144,9 @@
 - Then it goes around again: marble, horse, dog, dolphin.
 - The horse, dog and dolphin glow in the color you picked.
 - The "You did it!" screen tells you which game is next.
+
+## December 21, 2026: Room for more games
+
+- Dad set up the family arcade. Now Bella can make more than one game.
+- The Marble Maze moved into its own folder, `marble-maze/`.
+- It got a cover picture, and pressing Escape on the title screen goes back to the arcade.

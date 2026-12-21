@@ -623,6 +623,9 @@
           Sound.choose();
           if (menuIndex === 0) go('gender', save.gender === 'boy' ? 0 : save.gender === 'girl' ? 1 : 0);
           else { controlsBack = 'title'; go('controls'); }
+        } else if (input.wasPressed('escape')) {
+          // Arcade exit rule: Escape on the title screen goes back to the Williams Arcade.
+          try { window.parent.postMessage({ type: 'williams-arcade:exit' }, '*'); } catch (e) { /* not in the arcade */ }
         }
         break;
 
