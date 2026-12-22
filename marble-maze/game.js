@@ -52,7 +52,13 @@
     { name: 'Dog', hero: '\uD83D\uDC15', treat: '\uD83E\uDDB4', one: 'bone', many: 'bones',
       floor: ['#e3f5c9', '#c3e6a2'], wall: ['#1f6b2e', '#36a04a'], dot: 'rgba(60,120,40,0.2)', hole: ['#2a1a0c', '#4a3018'] },
     { name: 'Dolphin', hero: '\uD83D\uDC2C', treat: '\uD83D\uDC1F', one: 'fish', many: 'fish',
-      floor: ['#8fdcff', '#3a9fe0'], wall: ['#e0625a', '#ff9a8a'], dot: 'rgba(255,255,255,0.35)', hole: ['#04163a', '#0b2d66'] }
+      floor: ['#8fdcff', '#3a9fe0'], wall: ['#e0625a', '#ff9a8a'], dot: 'rgba(255,255,255,0.35)', hole: ['#04163a', '#0b2d66'] },
+    // Bella: "a unicorn, and the unicorn can do rainbows"
+    { name: 'Unicorn', hero: '\uD83E\uDD84', treat: '\u2728', one: 'sparkle', many: 'sparkles', rainbow: true,
+      floor: ['#f3e1ff', '#d9c2ff'], wall: ['#b79cf0', '#ffffff'], dot: 'rgba(255,255,255,0.6)', hole: ['#2b1450', '#4a2a80'] },
+    // Bella: "a kitty. The kitty's eating kitty food"
+    { name: 'Kitty', hero: '\uD83D\uDC08', treat: '\uD83E\uDD6B', one: 'kitty food', many: 'kitty food',
+      floor: ['#ffe9d1', '#f5cfa6'], wall: ['#e2728f', '#ffb3c6'], dot: 'rgba(200,120,80,0.2)', hole: ['#3a1a10', '#5a2c1c'] }
   ];
   function theme() { return game.mode === 'free' ? THEMES[0] : THEMES[game.level % THEMES.length]; }
   function themeOf(level) { return THEMES[level % THEMES.length]; }
@@ -423,6 +429,7 @@
     marble.y = game.map.start.y;
     marble.vx = marble.vy = 0;
     marble.falling = 0;
+    game.trail = [];
   }
   var POINTS_PER_STAR = 10;
   var POINTS_PER_SPEED = 40;  // every 40 points, it gets a little harder
@@ -497,6 +504,12 @@
     }
     marble.spin += sp * dt * 2.2;
     if (marble.vx > 0.3) marble.face = 1; else if (marble.vx < -0.3) marble.face = -1;
+    // The unicorn leaves a rainbow behind it.
+    if (theme().rainbow) {
+      var tr = game.trail, lastP = tr[tr.length - 1];
+      if (!lastP || Math.abs(lastP.x - marble.x) + Math.abs(lastP.y - marble.y) > 0.08) tr.push({ x: marble.x, y: marble.y });
+      if (tr.length > 60) tr.shift();
+    }
 
     // Stars
     for (var i = 0; i < game.stars.length; i++) {
@@ -1094,6 +1107,12 @@
         } else if (TH.name === 'Dog') {
           // a bushy hedge
           ctx.beginPath(); ctx.arc(px + T * 0.3, py + T * 0.35, T * 0.28, 0, Math.PI * 2); ctx.arc(px + T * 0.7, py + T * 0.6, T * 0.28, 0, Math.PI * 2); ctx.fill();
+        } else if (TH.name === 'Unicorn') {
+          // fluffy clouds
+          ctx.beginPath(); ctx.arc(px + T * 0.3, py + T * 0.55, T * 0.26, 0, Math.PI * 2); ctx.arc(px + T * 0.6, py + T * 0.4, T * 0.3, 0, Math.PI * 2); ctx.arc(px + T * 0.75, py + T * 0.65, T * 0.22, 0, Math.PI * 2); ctx.fill();
+        } else if (TH.name === 'Kitty') {
+          // soft pink pillows
+          rrect(px + T * 0.08, py + T * 0.08, T * 0.84, T * 0.84, T * 0.3); ctx.fill();
         } else if (TH.name === 'Dolphin') {
           // pink coral rocks
           ctx.beginPath(); ctx.arc(px + T * 0.5, py + T * 0.5, T * 0.36, 0, Math.PI * 2); ctx.fill();
@@ -1164,6 +1183,26 @@
       ctx.beginPath(); ctx.arc(L.x + pa.x * T, L.y + pa.y * T, T * 0.07, 0, Math.PI * 2); ctx.fill();
     }
     ctx.globalAlpha = 1;
+    // rainbow trail (unicorn)
+    if (TH.rainbow && game.trail && game.trail.length > 1) {
+      var bands = ['#ff4d4d', '#ff9f1c', '#ffe14d', '#4cd964', '#4da6ff', '#9b59f5'];
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      for (var bi = 0; bi < bands.length; bi++) {
+        var off = (bi - 2.5) * T * 0.07;
+        ctx.strokeStyle = bands[bi];
+        ctx.lineWidth = T * 0.08;
+        ctx.globalAlpha = 0.85;
+        ctx.beginPath();
+        for (var ti = 0; ti < game.trail.length; ti++) {
+          var tp = game.trail[ti];
+          var tx2 = L.x + tp.x * T, ty2 = L.y + tp.y * T + off;
+          if (ti === 0) ctx.moveTo(tx2, ty2); else ctx.lineTo(tx2, ty2);
+        }
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    }
     // marble
     var scale = marble.falling > 0 ? Math.max(0, 1 - marble.falling) : 1;
     if (scale > 0) drawHero(L.x + marble.x * T, L.y + marble.y * T, R * T * scale, marble.spin, marble.face || -1);

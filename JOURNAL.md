@@ -150,3 +150,18 @@
 - Dad set up the family arcade. Now Bella can make more than one game.
 - The Marble Maze moved into its own folder, `marble-maze/`.
 - It got a cover picture, and pressing Escape on the title screen goes back to the arcade.
+
+## December 21, 2026: Unicorn and kitty
+
+**What Bella asked for, in her words:**
+
+> "I want it to change so it can also be like a unicorn, and the unicorn can do rainbows or like a kitty. The kitty's eating kitty food."
+
+> "I want it to be based off of the holidays: Valentine's Day, Easter, and all that type of stuff."
+
+**What got built:**
+
+- Maze 5 is a unicorn game 🦄. The unicorn leaves a rainbow behind it! Get the sparkles ✨. The walls are clouds.
+- Maze 6 is a kitty game 🐈. Get the kitty food 🥫. The walls are pink pillows.
+- Now the games go: marble, horse, dog, dolphin, unicorn, kitty.
+- Holiday colors are next. Bella will pick which holiday comes first.
